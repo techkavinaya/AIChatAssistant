@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Chat Assistant</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #f4f6f8;
+        }
+
+        .container {
+            width: 90%;
+            max-width: 900px;
+            margin: 30px auto;
+            background: white;
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        label {
+            font-weight: bold;
+            display: block;
+            margin-top: 15px;
+            margin-bottom: 8px;
+        }
+
+        textarea,
+        input {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ccc;
+            border-radius: 8px;
+            font-size: 15px;
+        }
+
+        #chatBox {
+            height: 400px;
+            overflow-y: auto;
+            border: 1px solid #ddd;
+            padding: 15px;
+            margin-top: 20px;
+            border-radius: 10px;
+            background: #fafafa;
+        }
+
+        .message {
+            margin-bottom: 15px;
+            padding: 12px;
+            border-radius: 10px;
+            line-height: 1.5;
+        }
+
+        .user {
+            background: #e3f2fd;
+        }
+
+        .assistant {
+            background: #f1f1f1;
+        }
+
+        .buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        button {
+            padding: 12px 20px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 15px;
+        }
+
+        #sendBtn {
+            background: #4f46e5;
+            color: white;
+        }
+
+        #clearBtn {
+            background: #dc3545;
+            color: white;
+        }
+
+        button:hover {
+            opacity: 0.9;
+        }
+
+        #status {
+            margin-top: 10px;
+            color: #666;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>🤖 AI Chat Assistant</h1>
+
+    <label for="instruction">Custom Instructions</label>
+
+    <textarea id="instruction" rows="3">You are a helpful AI assistant. Give clear and simple answers.</textarea>
+
+    <div id="chatBox">
+        <div class="message assistant">
+            <strong>AI:</strong> Hello! Ask me anything.
+        </div>
+    </div>
+
+    <label for="message">Your Message</label>
+
+    <input
+        type="text"
+        id="message"
+        placeholder="Type your message here..."
+        onkeydown="handleEnter(event)"
+    >
+
+    <div class="buttons">
+        <button id="sendBtn" onclick="sendMessage()">Send</button>
+        <button id="clearBtn" onclick="clearChat()">Clear Chat</button>
+    </div>
+
+    <div id="status"></div>
+
+</div>
+
+
+<script>
+
+async function sendMessage() {
+
+    const messageInput = document.getElementById("message");
+    const instructionInput = document.getElementById("instruction");
+    const chatBox = document.getElementById("chatBox");
+    const status = document.getElementById("status");
+
+    const message = messageInput.value.trim();
+    const instruction = instructionInput.value.trim();
+
+    if (!message) {
+        alert("Please enter a message.");
+        return;
+    }
+
+    // Show user message
+    chatBox.innerHTML += `
+        <div class="message user">
+            <strong>You:</strong> ${message}
+        </div>
+    `;
+
+    messageInput.value = "";
+    status.textContent = "AI is thinking...";
+
+    try {
+
+        const response = await fetch("/chat", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                message: message,
+                instruction: instruction
+            })
+        });
+
+        const data = await response.json();
+
+        if (data.error) {
+            chatBox.innerHTML += `
+                <div class="message assistant">
+                    <strong>Error:</strong> ${data.error}
+                </div>
+            `;
+        } else {
+            chatBox.innerHTML += `
+                <div class="message assistant">
+                    <strong>AI:</strong> ${data.response}
+                </div>
+            `;
+        }
+
+        chatBox.scrollTop = chatBox.scrollHeight;
+
+    } catch (error) {
+
+        chatBox.innerHTML += `
+            <div class="message assistant">
+                <strong>Error:</strong> Unable to connect to the server.
+            </div>
+        `;
+
+    }
+
+    status.textContent = "";
+}
+
+
+async function clearChat() {
+
+    await fetch("/clear", {
+        method: "POST"
+    });
+
+    document.getElementById("chatBox").innerHTML = `
+        <div class="message assistant">
+            <strong>AI:</strong> Chat history cleared. Ask me something!
+        </div>
+    `;
+}
+
+
+function handleEnter(event) {
+
+    if (event.key === "Enter") {
+        sendMessage();
+    }
+
+}
+
+</script>
+
+</body>
+</html>
